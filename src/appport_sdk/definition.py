@@ -132,6 +132,24 @@ class Example:
         return {"args": dict(self.args), "result_hint": self.result_hint}
 
 
+def _coerce_example(raw: Any) -> Example:
+    """Accept either an :class:`Example` or the dict shape from spec v0.1."""
+    if isinstance(raw, Example):
+        return raw
+    if isinstance(raw, Mapping):
+        args = raw.get("args") or {}
+        if not isinstance(args, Mapping):
+            raise DefinitionError(
+                f"example 'args' must be an object, got {type(args).__name__}"
+            )
+        return Example(
+            args=dict(args), result_hint=str(raw.get("result_hint") or "")
+        )
+    raise DefinitionError(
+        f"examples must be Example instances or dicts, got {type(raw).__name__}"
+    )
+
+
 @dataclass(frozen=True)
 class ToolDefinition:
     """Immutable description of a tool, shared by the MCP and CLI exits."""
@@ -145,7 +163,9 @@ class ToolDefinition:
     # -- construction -----------------------------------------------------
     def __post_init__(self) -> None:
         object.__setattr__(self, "params", tuple(self.params))
-        object.__setattr__(self, "examples", tuple(self.examples))
+        object.__setattr__(
+            self, "examples", tuple(_coerce_example(raw) for raw in self.examples)
+        )
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "ToolDefinition":
@@ -168,10 +188,6 @@ class ToolDefinition:
                 )
             )
         returns_raw = data.get("returns") or {}
-        examples = [
-            Example(args=dict(ex.get("args", {})), result_hint=ex.get("result_hint", ""))
-            for ex in data.get("examples", ())
-        ]
         definition = cls(
             name=name,
             description=description,
@@ -180,7 +196,7 @@ class ToolDefinition:
                 type=returns_raw.get("type", "json"),
                 description=returns_raw.get("description", ""),
             ),
-            examples=tuple(examples),
+            examples=tuple(data.get("examples", ())),
         )
         definition.validate()
         return definition

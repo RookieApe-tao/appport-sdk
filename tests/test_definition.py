@@ -57,6 +57,28 @@ def test_examples_are_optional_and_round_trip() -> None:
     assert ToolDefinition.from_dict(data).to_dict() == data
 
 
+def test_constructor_accepts_dict_examples() -> None:
+    """Constructing with the wire-format dicts must work like from_dict()."""
+    definition = ToolDefinition(
+        name="t",
+        description="x",
+        params=[],
+        examples=[{"args": {"a": 1}, "result_hint": "1"}],
+    )
+    assert isinstance(definition.examples[0], Example)
+    assert definition.to_dict()["examples"] == [
+        {"args": {"a": 1}, "result_hint": "1"}
+    ]
+    assert definition.example(0) == Example(args={"a": 1}, result_hint="1")
+
+
+def test_constructor_rejects_bad_examples() -> None:
+    with pytest.raises(DefinitionError):
+        ToolDefinition(name="t", description="x", examples=["nope"])
+    with pytest.raises(DefinitionError):
+        ToolDefinition(name="t", description="x", examples=[{"args": [1, 2]}])
+
+
 def test_to_json_schema_is_valid_and_matches_params() -> None:
     schema = make_definition().to_json_schema()
     Draft202012Validator.check_schema(schema)
