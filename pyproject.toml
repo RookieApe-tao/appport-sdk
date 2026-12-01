@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "anybridge-sdk"
+name = "appport-sdk"
 version = "0.0.1"
 description = "Define once, expose everywhere: generate MCP tools and CLI subcommands from a single Python definition."
 readme = "README.md"
@@ -12,7 +12,7 @@ license = { file = "LICENSE" }
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/RookieApe-tao/anybridge-sdk"
+Homepage = "https://github.com/RookieApe-tao/appport-sdk"
 
 [tool.setuptools.packages.find]
 where = ["src"]

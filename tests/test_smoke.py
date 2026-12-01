@@ -1,6 +1,6 @@
-"""Minimal smoke test for anybridge-sdk."""
+"""Minimal smoke test for appport-sdk."""
 
-from anybridge_sdk import __version__
+from appport_sdk import __version__
 
 
 def test_version() -> None:
