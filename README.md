@@ -22,6 +22,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[test]"
 ```
 
+Requires **`mcp>=1.9,<2`** — 2.x removed the `mcp.server.fastmcp` API this SDK's
+MCP exit is built on — and `typer>=0.12` on Python 3.11+. `appport-bridge` will
+adopt the same version window so both halves stay installable side by side.
+
 Define a tool (`examples/demo_tools.py` has three):
 
 ```python
@@ -53,10 +57,11 @@ appport-sdk --tools examples.demo_tools:TOOLS echo --text "hi" --loud
 ```
 
 Each tool becomes a subcommand; parameters become `--kebab-case` options, bools
-become `--flag/--no-flag` pairs, required params are enforced by Click, and the
-result is always JSON on stdout. A failing tool still prints JSON and exits `1`;
-a command-line usage error exits `2`. Without `--tools` the CLI reads
-`APPPORT_TOOLS`.
+become `--flag/--no-flag` pairs, and required params are enforced by Click. A
+call that reaches the tool prints the JSON envelope on stdout and exits `0` (or
+`1` when the tool itself fails). A Click-level usage or type error — a missing
+required option, an unparseable value — is reported by Click as usual and exits
+`2` without JSON. Without `--tools` the CLI reads `APPPORT_TOOLS`.
 
 ### Exit 2 — MCP
 
@@ -108,9 +113,17 @@ definition, exercised twice.
 ```
 
 Result envelope — success `{"ok": true, "data": ...}`, failure
-`{"ok": false, "error": {"code": ..., "message": ...}}`. The SDK converts
-missing/invalid arguments and any exception raised by your function into that
-failure envelope; it never lets a raw traceback escape.
+`{"ok": false, "error": {"code": ..., "message": ...}}`. Every call that reaches
+the SDK — from MCP or from the CLI — returns that envelope, and the SDK converts
+missing/invalid arguments and any exception raised by your function into the
+failure form; it never lets a raw traceback escape.
+
+One caveat on the CLI: Click parses arguments *before* the SDK sees them, so an
+unknown option or an unparseable value is rejected by Click itself with a usage
+message and exit code `2` — no JSON for those. Failures after parsing
+(validation against the definition, your function raising, a `ToolError`) are
+always JSON with exit `1`. MCP calls always go through the SDK, so they get the
+envelope in every case.
 
 Error codes: `MISSING_PARAMETER`, `INVALID_ARGUMENT`, `UNKNOWN_PARAMETER`
 (CLI/local calls), `TOOL_ERROR` (your `ToolError`), `INTERNAL_ERROR`.
