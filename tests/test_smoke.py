@@ -1,7 +1,10 @@
-"""Minimal smoke test for appport-sdk."""
-
-from appport_sdk import __version__
+import appport_sdk
 
 
-def test_version() -> None:
-    assert __version__ == "0.0.1"
+def test_version_is_exposed() -> None:
+    assert appport_sdk.__version__ == "0.1.0"
+
+
+def test_public_api_is_importable() -> None:
+    for name in ("tool", "ToolRegistry", "ToolDefinition", "ToolError", "invoke"):
+        assert hasattr(appport_sdk, name)
