@@ -18,7 +18,10 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "mcp>=1.9,<2",
+    # Pinned below 2.0 on purpose: mcp 2.x dropped ``mcp.server.fastmcp``
+    # (FastMCP was rebuilt as ``MCPServer``), and this SDK's MCP exit is built
+    # on the 1.x FastMCP API. appport-bridge will move to the same bound.
+    "mcp>=1.9,<2",  # mcp.server.fastmcp exists only in 1.x
     "typer>=0.12",
 ]
 
