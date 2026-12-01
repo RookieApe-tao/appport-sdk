@@ -4,22 +4,47 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "appport-sdk"
-version = "0.0.1"
-description = "Define once, expose everywhere: generate MCP tools and CLI subcommands from a single Python definition."
+version = "0.1.0"
+description = "Define once, expose twice: turn one Python tool definition into an MCP server and a CLI."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { file = "LICENSE" }
-dependencies = []
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "AppPort contributors" }]
+keywords = ["mcp", "cli", "tools", "llm", "json-schema"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "mcp>=1.9,<2",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+# Kept separate so the schema tests can validate inputSchema without the
+# runtime package paying for jsonschema.
+test = [
+    "pytest>=8",
+    "jsonschema>=4",
+]
+
+[project.scripts]
+appport-sdk = "appport_sdk.cli:main"
+appport-sdk-mcp = "appport_sdk.mcp_server:main"
 
 [project.urls]
 Homepage = "https://github.com/RookieApe-tao/appport-sdk"
+Companion = "https://github.com/RookieApe-tao/appport-bridge"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
+addopts = "-ra"
 
 [tool.ruff]
 line-length = 88
