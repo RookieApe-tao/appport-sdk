@@ -22,9 +22,11 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[test]"
 ```
 
-Requires **`mcp>=1.9,<2`** — 2.x removed the `mcp.server.fastmcp` API this SDK's
-MCP exit is built on — and `typer>=0.12` on Python 3.11+. `appport-bridge` will
-adopt the same version window so both halves stay installable side by side.
+Requires **`mcp>=2,<3`** and `typer>=0.12` on Python 3.11+. The MCP exit is built
+on the mcp 2.x low-level `Server` API (`on_list_tools` / `on_call_tool`); the
+older 1.x `mcp.server.fastmcp` API no longer exists in 2.x. `appport-bridge`
+already runs on mcp v2, so both repositories pin the same `mcp>=2,<3` window and
+stay installable side by side.
 
 Define a tool (`examples/demo_tools.py` has three):
 
@@ -126,7 +128,8 @@ always JSON with exit `1`. MCP calls always go through the SDK, so they get the
 envelope in every case.
 
 Error codes: `MISSING_PARAMETER`, `INVALID_ARGUMENT`, `UNKNOWN_PARAMETER`
-(CLI/local calls), `TOOL_ERROR` (your `ToolError`), `INTERNAL_ERROR`.
+(CLI/local calls), `UNKNOWN_TOOL` (an MCP `tools/call` for a name that is not
+registered), `TOOL_ERROR` (your `ToolError`), `INTERNAL_ERROR`.
 
 ## API notes
 
@@ -136,7 +139,7 @@ Error codes: `MISSING_PARAMETER`, `INVALID_ARGUMENT`, `UNKNOWN_PARAMETER`
 | `@tool(...)` | `appport_sdk.decorators` | returns the *original* function with `.definition` attached; `ToolRegistry` collects them |
 | `invoke()` / `invoke_async()` | `appport_sdk.runner` | validation, coercion, envelope wrapping |
 | `build_cli()` / `serve_cli()` | `appport_sdk.cli` | Typer app; `build_cli` returns an app you can test |
-| `build_mcp_server()` / `serve_mcp()` | `appport_sdk.mcp_server` | FastMCP server over stdio |
+| `build_mcp_server()` / `serve_mcp()` | `appport_sdk.mcp_server` | mcp v2 low-level `Server` over stdio |
 
 * Type mapping: `str → string`, `int → integer`, `float → number`,
   `bool → boolean`. A parameter with a default is `required: false` and its
@@ -144,7 +147,7 @@ Error codes: `MISSING_PARAMETER`, `INVALID_ARGUMENT`, `UNKNOWN_PARAMETER`
 * `description` comes from `@tool(description=...)`, else the first paragraph of
   the docstring, else the function name.
 * `Optional[str]`-style annotations unwrap to their base type.
-* `mcp>=1.9,<2` (FastMCP API); `typer>=0.12`. Python 3.11+.
+* `mcp>=2,<3` (v2 low-level `Server` API); `typer>=0.12`. Python 3.11+.
 
 ## Relation to appport-bridge
 

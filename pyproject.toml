@@ -18,10 +18,14 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    # Pinned below 2.0 on purpose: mcp 2.x dropped ``mcp.server.fastmcp``
-    # (FastMCP was rebuilt as ``MCPServer``), and this SDK's MCP exit is built
-    # on the 1.x FastMCP API. appport-bridge will move to the same bound.
-    "mcp>=1.9,<2",  # mcp.server.fastmcp exists only in 1.x
+    # Locked to the mcp 2.x line on purpose: the MCP exit uses the v2 low-level
+    # ``Server`` with explicit ``on_list_tools``/``on_call_tool`` handlers.
+    # 1.x's FastMCP API no longer exists in 2.x, and appport-bridge already runs
+    # on v2, so both repositories pin the same window to stay co-installable.
+    "mcp>=2,<3",  # v2 low-level Server; FastMCP was removed in 2.0
+    # Imported directly by appport_sdk.mcp_server to drive the stdio loop.
+    # Floor matches mcp 2.x's own requirement so the two never disagree.
+    "anyio>=4.9",
     "typer>=0.12",
 ]
 
