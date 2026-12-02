@@ -136,8 +136,8 @@ async def _run_mcp_demo() -> int:
     import os
     import sys
 
-    from mcp import ClientSession
-    from mcp.client.stdio import StdioServerParameters, stdio_client
+    from mcp import Client
+    from mcp.client.stdio import StdioServerParameters
 
     root = _project_root()
     env = dict(os.environ)
@@ -154,25 +154,29 @@ async def _run_mcp_demo() -> int:
     print("\n" + "=" * 72)
     print("MCP exit: python -m appport_sdk.mcp_server --tools examples.demo_tools:TOOLS")
     print("=" * 72)
-    async with stdio_client(params, errlog=open(os.devnull, "w")) as (read, write):
-        async with ClientSession(read, write) as session:
-            init = await session.initialize()
-            print(f"\nconnected to {init.serverInfo.name} "
-                  f"{init.serverInfo.version} (protocol {init.protocolVersion})")
-            listing = await session.list_tools()
-            print(f"\ntools/list -> {len(listing.tools)} tools")
-            for item in listing.tools:
-                schema = item.inputSchema
-                required = schema.get("required", [])
-                print(f"  - {item.name}: {item.description}")
-                print(f"      params={list(schema.get('properties', {}))} required={required}")
-            print("\ntools/call")
-            for name, arguments in _MCP_CALLS:
-                result = await session.call_tool(name, arguments)
-                text = result.content[0].text if result.content else ""
-                print(f"  PS> {name}({arguments}) -> isError={result.isError}")
-                for line in text.splitlines():
-                    print(f"      {line}")
+    async with Client(params) as client:
+        info = client.server_info
+        print(
+            f"\nconnected to {info.name} {info.version} "
+            f"(protocol {client.protocol_version})"
+        )
+        listing = await client.list_tools()
+        print(f"\ntools/list -> {len(listing.tools)} tools")
+        for item in listing.tools:
+            schema = item.input_schema
+            required = schema.get("required", [])
+            print(f"  - {item.name}: {item.description}")
+            print(
+                f"      params={list(schema.get('properties', {}))} "
+                f"required={required}"
+            )
+        print("\ntools/call")
+        for name, arguments in _MCP_CALLS:
+            result = await client.call_tool(name, arguments)
+            text = result.content[0].text if result.content else ""
+            print(f"  PS> {name}({arguments}) -> isError={result.is_error}")
+            for line in text.splitlines():
+                print(f"      {line}")
     return 0
 
 
