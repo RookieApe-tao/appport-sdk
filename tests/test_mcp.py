@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import anyio
 import pytest
 
@@ -10,7 +12,7 @@ from appport_sdk.mcp_server import build_mcp_server
 
 pytest.importorskip("mcp")
 
-from mcp.shared.memory import create_connected_server_and_client_session  # noqa: E402
+from mcp import Client  # noqa: E402
 
 
 def build_registry() -> ToolRegistry:
@@ -41,19 +43,10 @@ def build_registry() -> ToolRegistry:
 
     @tool(description="Take no arguments.")
     def ping() -> str:
-        """Ping."""
+        """Pong."""
         return "pong"
 
     return ToolRegistry([echo, add, stats, fail, crash, ping])
-
-
-def run(coro_factory):
-    """Run an async test body on a fresh event loop."""
-
-    async def wrapper():
-        return await coro_factory()
-
-    return anyio.run(wrapper)
 
 
 def call(name: str, arguments: dict | None = None):
@@ -61,37 +54,43 @@ def call(name: str, arguments: dict | None = None):
     server = build_mcp_server(build_registry())
 
     async def body():
-        async with create_connected_server_and_client_session(
-            server, raise_exceptions=False
-        ) as session:
-            listed = await session.list_tools()
-            result = await session.call_tool(name, arguments or {})
+        async with Client(server, raise_exceptions=False) as client:
+            listed = await client.list_tools()
+            result = await client.call_tool(name, arguments or {})
             return listed, result
 
-    return run(body)
+    return anyio.run(body)
+
+
+def is_error(result) -> bool:
+    """``isError`` in the protocol, ``is_error`` on the pydantic model."""
+    marker = getattr(result, "is_error", None)
+    if marker is None:  # pragma: no cover - older field name
+        marker = result.isError
+    return marker
 
 
 def payload(result) -> dict:
-    import json
-
     text = "".join(
         block.text for block in result.content if getattr(block, "text", None)
     )
     return json.loads(text)
 
 
-def test_all_tools_are_listed_with_shared_schema() -> None:
-    def body():
-        return call("ping")
+def schema_of(tool_name: str) -> dict:
+    listed, _ = call("ping")
+    by_name = {item.name: item for item in listed.tools}
+    return by_name[tool_name].input_schema
 
-    listed, _ = body()
-    names = [tool_.name for tool_ in listed.tools]
+
+def test_all_tools_are_listed_with_shared_schema() -> None:
+    listed, _ = call("ping")
+    names = [item.name for item in listed.tools]
     assert names == ["echo", "add", "stats", "fail", "crash", "ping"]
 
-    by_name = {tool_.name: tool_ for tool_ in listed.tools}
-    echo = by_name["echo"]
-    assert echo.description == "Echo text back."
-    assert echo.inputSchema == {
+    by_name = {item.name: item for item in listed.tools}
+    assert by_name["echo"].description == "Echo text back."
+    assert by_name["echo"].input_schema == {
         "type": "object",
         "properties": {
             "text": {"type": "string", "description": ""},
@@ -101,8 +100,7 @@ def test_all_tools_are_listed_with_shared_schema() -> None:
         "required": ["text"],
         "additionalProperties": False,
     }
-
-    assert by_name["ping"].inputSchema == {
+    assert by_name["ping"].input_schema == {
         "type": "object",
         "properties": {},
         "required": [],
@@ -110,9 +108,16 @@ def test_all_tools_are_listed_with_shared_schema() -> None:
     }
 
 
+def test_advertised_schema_equals_definition() -> None:
+    """The wire schema must be *exactly* ToolDefinition.to_json_schema()."""
+    registry = build_registry()
+    for item in registry.tools:
+        assert schema_of(item.definition.name) == item.definition.to_json_schema()
+
+
 def test_call_with_arguments_returns_envelope() -> None:
     _, result = call("echo", {"text": "hi", "loud": True, "times": 2})
-    assert result.isError is False
+    assert is_error(result) is False
     assert payload(result) == {"ok": True, "data": "HIHI"}
 
 
@@ -133,6 +138,7 @@ def test_no_argument_tool() -> None:
 
 def test_missing_parameter_becomes_failure_envelope() -> None:
     _, result = call("echo", {})
+    assert is_error(result) is True
     assert payload(result)["ok"] is False
     assert payload(result)["error"]["code"] == "MISSING_PARAMETER"
 
@@ -154,9 +160,10 @@ def test_unknown_parameter_is_reported() -> None:
     assert payload(result)["error"]["code"] == "UNKNOWN_PARAMETER"
 
 
-def test_tool_error_is_wrapped() -> None:
+def test_tool_error_keeps_iserror_true_and_envelope() -> None:
+    """v2 no longer converts handler exceptions to isError; we do it ourselves."""
     _, result = call("fail", {"reason": "because"})
-    assert result.isError is False
+    assert is_error(result) is True
     assert payload(result) == {
         "ok": False,
         "error": {"code": "NOPE", "message": "because"},
@@ -165,11 +172,17 @@ def test_tool_error_is_wrapped() -> None:
 
 def test_unexpected_exception_is_wrapped() -> None:
     _, result = call("crash")
-    assert result.isError is False
+    assert is_error(result) is True
     body = payload(result)
     assert body["ok"] is False
     assert body["error"]["code"] == "INTERNAL_ERROR"
     assert "ValueError: boom" in body["error"]["message"]
+
+
+def test_unknown_tool_is_reported_not_raised() -> None:
+    _, result = call("nope")
+    assert is_error(result) is True
+    assert payload(result)["error"]["code"] == "UNKNOWN_TOOL"
 
 
 def test_definition_only_tools_are_rejected() -> None:
@@ -177,3 +190,10 @@ def test_definition_only_tools_are_rejected() -> None:
 
     with pytest.raises(ValueError, match="definition only"):
         build_mcp_server([ToolDefinition(name="ghost", description="No impl.")])
+
+
+def test_duplicate_tool_names_are_rejected() -> None:
+    registry = build_registry()
+    echo = registry.get("echo")
+    with pytest.raises(ValueError, match="registered twice"):
+        build_mcp_server([echo, echo])
