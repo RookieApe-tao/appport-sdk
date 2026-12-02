@@ -18,6 +18,8 @@ MISSING_PARAMETER = "MISSING_PARAMETER"
 INVALID_ARGUMENT = "INVALID_ARGUMENT"
 #: The call supplied a parameter the tool does not declare.
 UNKNOWN_PARAMETER = "UNKNOWN_PARAMETER"
+#: An MCP ``tools/call`` named a tool that is not registered on the server.
+UNKNOWN_TOOL = "UNKNOWN_TOOL"
 #: The user function raised :class:`ToolError`.
 TOOL_ERROR = "TOOL_ERROR"
 #: The user function raised an unexpected exception.
@@ -62,6 +64,7 @@ __all__ = [
     "MISSING_PARAMETER",
     "TOOL_ERROR",
     "UNKNOWN_PARAMETER",
+    "UNKNOWN_TOOL",
     "ToolError",
     "failure",
     "success",
