@@ -1,7 +1,8 @@
 # appport-sdk
 
 [![CI](https://github.com/RookieApe-tao/appport-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/RookieApe-tao/appport-sdk/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)](https://github.com/RookieApe-tao/appport-sdk)
+[![PyPI](https://img.shields.io/pypi/v/appport-sdk.svg)](https://pypi.org/project/appport-sdk/)
+[![Python versions](https://img.shields.io/pypi/pyversions/appport-sdk.svg)](https://pypi.org/project/appport-sdk/)
 
 **Define once, expose twice.** Write a Python function, get an MCP server *and* a
 command-line tool from the same definition — no duplicated schemas, no drifting
@@ -19,6 +20,14 @@ options. Every call — from either exit — returns the shared envelope, so an 
 and a shell script see identical results.
 
 ## Quick start
+
+```powershell
+pip install appport-sdk
+```
+
+That is the whole install: it pulls in `mcp` and `typer` for you.
+
+To hack on the SDK itself, work from a checkout instead:
 
 ```powershell
 python -m venv .venv
