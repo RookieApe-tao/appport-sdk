@@ -15,6 +15,7 @@ keywords = ["mcp", "cli", "tools", "llm", "json-schema"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
     "Operating System :: OS Independent",
 ]
 dependencies = [
