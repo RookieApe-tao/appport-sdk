@@ -1,5 +1,8 @@
 # appport-sdk
 
+[![CI](https://github.com/RookieApe-tao/appport-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/RookieApe-tao/appport-sdk/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)](https://github.com/RookieApe-tao/appport-sdk)
+
 **Define once, expose twice.** Write a Python function, get an MCP server *and* a
 command-line tool from the same definition — no duplicated schemas, no drifting
 help text.
