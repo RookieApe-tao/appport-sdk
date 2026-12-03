@@ -3,12 +3,36 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 from typer.testing import CliRunner
 
 from appport_sdk import Returns, ToolError, ToolRegistry, tool
 from appport_sdk.cli import build_cli, main, split_tools_option
+
+_ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+#: Deterministic help width. Rich renders nothing of the option table when the
+#: terminal is very narrow (``COLUMNS=40`` drops ``--text`` entirely), so pin it.
+HELP_ENV = {"COLUMNS": "120"}
+
+
+def plain(text: str) -> str:
+    """Strip ANSI escapes from CLI output.
+
+    Typer turns rich's terminal mode on whenever ``GITHUB_ACTIONS``,
+    ``FORCE_COLOR`` or ``PY_COLORS`` is set (see ``typer/rich_utils.py``'s
+    ``FORCE_TERMINAL``), which is true on every GitHub Actions runner. Rich then
+    styles the option name in pieces -- ``ESC[1m-ESC[0mESC[1m-textESC[0m`` -- so
+    the literal string ``--text`` never appears in the raw output.
+    """
+    return _ANSI.sub("", text)
+
+
+def invoke_help(cli, argv):
+    """Invoke ``argv`` with a pinned width and return the result."""
+    return runner.invoke(cli, argv, env=dict(HELP_ENV))
 
 
 def build_registry() -> ToolRegistry:
@@ -55,10 +79,11 @@ def invoke_json(cli, argv):
 
 
 def test_help_lists_every_tool(cli) -> None:
-    result = runner.invoke(cli, ["--help"])
+    result = invoke_help(cli, ["--help"])
     assert result.exit_code == 0
+    text = plain(result.output)
     for name in ("echo", "add", "fail", "crash", "describe"):
-        assert name in result.output
+        assert name in text
 
 
 def test_version_flag(cli) -> None:
@@ -68,17 +93,36 @@ def test_version_flag(cli) -> None:
 
 
 def test_no_args_prints_help(cli) -> None:
-    result = runner.invoke(cli, [])
+    result = invoke_help(cli, [])
     assert result.exit_code == 0
-    assert "Usage" in result.output
+    assert "Usage" in plain(result.output)
 
 
 def test_subcommand_help_shows_mapped_options(cli) -> None:
-    result = runner.invoke(cli, ["echo", "--help"])
+    result = invoke_help(cli, ["echo", "--help"])
     assert result.exit_code == 0
-    assert "--text" in result.output
-    assert "--loud" in result.output
-    assert "--times" in result.output
+    text = plain(result.output)
+    assert "--text" in text
+    assert "--loud" in text
+    assert "--times" in text
+
+
+def test_help_survives_forced_color() -> None:
+    """Regression: CI sets ``GITHUB_ACTIONS=true``, which forces rich styling.
+
+    Rich splits the flag name across escape sequences, so a bare
+    ``"--text" in result.output`` assertion fails on every GitHub Actions job.
+    """
+    app = build_cli(build_registry())
+    result = runner.invoke(
+        app, ["echo", "--help"], env={**HELP_ENV, "GITHUB_ACTIONS": "true"}
+    )
+    assert result.exit_code == 0
+    assert "--text" in plain(result.output)
+
+
+def test_plain_strips_styled_flag_names() -> None:
+    assert plain("\x1b[1m-\x1b[0m\x1b[1m-text\x1b[0m") == "--text"
 
 
 def test_string_and_int_options(cli) -> None:
