@@ -117,7 +117,10 @@ def run_cli_demo() -> int:
             "examples.demo_tools:TOOLS",
             *command,
         ]
-        print(f"\nPS> appport-sdk --tools examples.demo_tools:TOOLS {' '.join(command)}")
+        print(
+            f"\nPS> appport-sdk --tools examples.demo_tools:TOOLS "
+            f"{' '.join(command)}"
+        )
         completed = subprocess.run(
             argv,
             cwd=root,
@@ -152,7 +155,9 @@ async def _run_mcp_demo() -> int:
     )
 
     print("\n" + "=" * 72)
-    print("MCP exit: python -m appport_sdk.mcp_server --tools examples.demo_tools:TOOLS")
+    print(
+        "MCP exit: python -m appport_sdk.mcp_server --tools examples.demo_tools:TOOLS"
+    )
     print("=" * 72)
     async with Client(params) as client:
         info = client.server_info
@@ -213,4 +218,13 @@ if __name__ == "__main__":
     raise SystemExit(demo())
 
 
-__all__ = ["CLI_COMMANDS", "TOOLS", "add", "demo", "echo", "now", "run_cli_demo", "run_mcp_demo"]
+__all__ = [
+    "CLI_COMMANDS",
+    "TOOLS",
+    "add",
+    "demo",
+    "echo",
+    "now",
+    "run_cli_demo",
+    "run_mcp_demo",
+]

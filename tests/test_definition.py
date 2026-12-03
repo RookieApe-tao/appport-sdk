@@ -20,8 +20,20 @@ def make_definition(**overrides) -> ToolDefinition:
         "description": "Search the documentation.",
         "params": (
             Param(name="query", type="str", description="What to look for."),
-            Param(name="limit", type="int", description="Max hits.", required=False, default=5),
-            Param(name="fuzzy", type="bool", description="Allow typos.", required=False, default=False),
+            Param(
+                name="limit",
+                type="int",
+                description="Max hits.",
+                required=False,
+                default=5,
+            ),
+            Param(
+                name="fuzzy",
+                type="bool",
+                description="Allow typos.",
+                required=False,
+                default=False,
+            ),
         ),
         "returns": Returns(type="json", description="A list of hits."),
     }
@@ -189,7 +201,13 @@ def test_from_dict_accepts_bridge_shaped_dict() -> None:
         "name": "bridge_tool",
         "description": "Produced by appport-bridge.",
         "params": [
-            {"name": "path", "type": "str", "description": "File", "required": True, "default": None}
+            {
+                "name": "path",
+                "type": "str",
+                "description": "File",
+                "required": True,
+                "default": None,
+            }
         ],
         "returns": {"type": "str", "description": "Contents"},
         "examples": [{"args": {"path": "a.txt"}, "result_hint": "hello"}],

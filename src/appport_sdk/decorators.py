@@ -15,7 +15,6 @@ importable), with a ``.definition`` attribute holding its
 
 from __future__ import annotations
 
-import functools
 import inspect
 import types
 import typing
